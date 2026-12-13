@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Chiatura, Summer 2022 · 奇阿圖拉</title>
+  <meta name="description" content="A summer in Georgia, rebuilt from photographs and memory. Walk the old stadium, swim hall and manganese railway in your browser. 繁體中文 · English">
+  <meta property="og:title" content="Chiatura, Summer 2022 · 奇阿圖拉">
+  <meta property="og:description" content="A first-person walk through a real memory in Georgia. Play in your browser.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://ecrivaine.github.io/chiatura-2022/cover.jpg"><meta name="twitter:image" content="https://ecrivaine.github.io/chiatura-2022/cover.jpg"><meta property="og:url" content="https://ecrivaine.github.io/chiatura-2022/"><link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>⛰️</text></svg>">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="languages" role="group" data-label="language">
+    <button type="button" data-lang="zh" lang="zh-Hant" aria-label="繁體中文">繁中</button>
+    <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+  </div>
+
+  <!-- loading -->
+  <div id="loading">
+    <h1 data-copy="mainTitle">奇阿圖拉</h1>
+    <p class="sub" data-copy="summer">2022 年夏天</p>
+    <div class="barWrap"><div id="loadBar"></div></div>
+    <p id="loadMsg">…</p>
+  </div>
+
+  <!-- title card -->
+  <div id="titleCard" class="hidden">
+    <div class="card">
+      <div class="location"><strong data-copy="country"></strong><span></span><strong data-copy="valley"></strong></div>
+      <h1 data-copy="mainTitle">奇阿圖拉</h1>
+      <p class="sub" data-copy="summer">2022 年夏天</p>
+      <p id="memoryIntro" hidden></p>
+      <div class="choices">
+        <button id="poolBtn"><strong id="primaryLabel">進入泳池</strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+        <button id="startBtn" data-copy="chooseStart">從大門出發</button>
+      </div>
+      <div class="controls">
+        <span><b>WASD</b> <span data-copy="move">移動</span></span>
+        <span><b data-copy="mouse">滑鼠</b> <span data-copy="look">環視</span></span>
+        <span><b>Shift</b> <span data-copy="run">跑步</span></span>
+        <span><b>Space</b> <span data-copy="jump">跳躍</span></span>
+        <span><b>E</b> <span data-copy="use">互動</span></span>
+        <span><b>F</b> <span data-copy="torch">手電筒</span></span>
+        <span><b>M</b> <span data-copy="map">地圖</span></span>
+        <span><b>H</b> <span data-copy="hud">隱藏介面</span></span>
+        <span><b>L</b> <span data-copy="language">語言</span></span>
+      </div>
+      <div class="mobileGuide" data-copy="mobile"></div>
+    </div>
+    <div class="frameNote"></div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="zoneName"></div>
+    <div id="oreCount">✦ 0 / 8</div>
+    <div id="toast"></div>
+    <div id="prompt"></div>
+    <div id="crosshair">·</div>
+    <section id="shooting" hidden data-label="playHoops">
+      <div id="fieldGoals" aria-live="polite"></div>
+      <div id="throwPower" aria-hidden="true"></div>
+      <div id="shootHint"></div>
+    </section>
+    <canvas id="minimap" width="176" height="176"></canvas>
+    <div id="hudBtns">
+      <button id="mapBtn" data-label="map"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg></button>
+      <button id="torchBtn" data-label="torch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m10 9 5 5-8 8-5-5zm0 0 1-5 9 9-5 1m0-11 2-2m1 5 3-3m0 6 2-2"/></svg></button>
+      <button id="muteBtn" data-label="mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+    </div>
+    <div id="bearing" hidden><i>↑</i><span></span></div>
+    <div id="quietLine" aria-live="polite"></div>
+    <button id="memoryAction" hidden></button>
+    <div id="debug"></div>
+  </div>
+
+  <!-- touch controls -->
+  <div id="touchControls">
+    <div id="joystick"><div class="knob"></div></div>
+    <div id="lookPad"></div>
+    <div class="tBtns">
+      <button id="inspectBtn" data-copy="view">查看</button>
+      <button id="kickBtn" data-copy="kick">踢球</button>
+      <button id="jumpBtn" data-copy="jump">跳躍</button>
+      <button id="flyBtn" data-copy="fly" style="display:none">✈ 飛</button>
+    </div>
+  </div>
+
+  <!-- full map -->
+  <div id="mapOverlay">
+    <div id="mapFrame">
+      <button id="mapClose" data-label="close">✕</button>
+      <div id="mapSvg"></div>
+      <button id="freeRoam" data-copy="exitStory" hidden></button>
+    </div>
+  </div>
+
+  <!-- info panel -->
+  <div id="infoPanel">
+    <div class="panelCard">
+      <button id="panelClose" data-label="close">✕</button>
+      <h2 id="panelTitle"></h2>
+      <p id="panelSub"></p>
+      <div id="panelText"></div>
+      <div id="panelGallery"></div>
+      <p class="panelFoot" data-copy="photo"></p>
+    </div>
+  </div>
+
+  <section id="endRide" hidden>
+    <div>
+      <p class="lastLine" data-copy="endLine"></p>
+      <p class="place" data-copy="place"></p>
+      <button id="freeWalk" data-copy="continue">繼續探索</button>
+      <button id="revisit" data-copy="revisit">重回礦區</button>
+    </div>
+  </section>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
