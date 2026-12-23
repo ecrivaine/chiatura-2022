@@ -198,6 +198,21 @@ function primeInterior(){
   }
 }
 
+// Link every program in parallel while the loading screen is still up. The
+// first render would otherwise link them one by one and freeze the page.
+async function warmPrograms(){
+  // Use the same output colour space as the main pass to reuse programs.
+  renderer.setRenderTarget(cinema.main);
+  let ready;
+  try {
+    ready=renderer.compileAsync(scene,camera);
+  } finally {
+    renderer.setRenderTarget(null);
+  }
+  // Never hold the title card back for good, e.g. after a lost context.
+  await Promise.race([ready,new Promise(r=>setTimeout(r,30000))]);
+}
+
 async function boot() {
   primePrograms();
   for (let i = 0; i < steps.length; i++) {
@@ -207,22 +222,11 @@ async function boot() {
     fn();
     loadBar.style.width = `${((i + 1) / steps.length) * 100}%`;
   }
+  await warmPrograms();
   console.log('[chiatura] boot complete');
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('titleCard').classList.remove('hidden');
   requestAnimationFrame(loop);
-  // Pause hidden tabs and let the driver link exterior programs in the
-  // background once the first frame is on screen.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (quality.lowPower) return;
-    // Use the same output colour space as the main pass to reuse programs.
-    renderer.setRenderTarget(cinema.main);
-    try {
-      renderer.compileAsync(scene, camera);
-    } finally {
-      renderer.setRenderTarget(null);
-    }
-  }));
 }
 
 addEventListener('resize', () => {
